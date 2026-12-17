@@ -102,7 +102,11 @@ async function refresh({ silent = false, history = true, forceHistory = false } 
   const settings = store.getSettings();
   const txs = store.getLots();
   const divs = store.getDividends();
-  const tickers = [...new Set(txs.map((l) => l.ticker))];
+  // Solo se cotizan las posiciones abiertas: las cerradas pueden estar excluidas de bolsa (p. ej. tras una OPA).
+  const held = {};
+  for (const l of txs) held[l.ticker] = (held[l.ticker] || 0) + (l.type === 'sell' ? -1 : 1) * (Number(l.shares) || 0);
+  const tickers = Object.keys(held).filter((t) => held[t] > 1e-9);
+  const closed = new Set(Object.keys(held).filter((t) => !(held[t] > 1e-9)));
   if (!tickers.length) return;
 
   const status = providerStatus(settings);
@@ -126,7 +130,8 @@ async function refresh({ silent = false, history = true, forceHistory = false } 
       if (!silent) setStatus('Actualizando históricos…');
       const h = await refreshHistory(historyNeeds(txs, divs, q.prices), settings, store.getHist(), { force: forceHistory });
       store.saveHist(h.hist);
-      errors.push(...h.errors);
+      // Un histórico que falta de una posición ya cerrada no merece aviso.
+      errors.push(...h.errors.filter((e) => !closed.has(String(e).split(':')[0].replace('Histórico', '').trim())));
       render();
     }
   } catch (e) {
