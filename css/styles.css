@@ -322,7 +322,7 @@ fieldset.broker label { margin-bottom: 4px; }
 .data-actions .primary-btn { background: var(--accent); color: #fff; border-color: var(--accent); }
 label.inline { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); margin-bottom: 10px; }
 label.inline input { padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 16px; max-width: 260px; }
-#import-products input { width: 100%; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 14px; }
+#import-products input { width: 100%; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 16px; }
 
 .ledger-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--muted);
   background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 6px 6px 6px 12px; margin-bottom: 10px; }
@@ -330,3 +330,8 @@ label.inline input { padding: 8px 10px; border-radius: 10px; border: 1px solid v
 .ledger-bar button { border: 1px solid var(--border); background: var(--surface-2); border-radius: 8px; padding: 6px 10px; cursor: pointer; font-size: 12px; }
 .warn-inline { color: var(--warn); }
 .cta { border: 0; background: var(--accent); color: #fff; border-radius: 10px; padding: 10px 16px; cursor: pointer; font-size: 14px; }
+
+/* Sin zoom: ni doble toque ni pellizco; los campos a 16px para que iOS no amplíe al enfocarlos. */
+html, body { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+button, a, [data-action], summary, label { touch-action: manipulation; }
+input, select, textarea { font-size: max(16px, 1em); }

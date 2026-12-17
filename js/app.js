@@ -740,3 +740,15 @@ scheduleAutoRefresh();
   await checkLinkedLedger();
   refresh({ silent: true });
 })();
+
+// Sin zoom (iOS ignora user-scalable=no en Safari): se bloquea el pellizco y el doble toque.
+for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) {
+  document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
+}
+document.addEventListener('touchmove', (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+let lastTouchEnd = 0;
+document.addEventListener('touchend', (e) => {
+  const now = Date.now();
+  if (now - lastTouchEnd < 300 && !e.target.closest('input, select, textarea')) e.preventDefault();
+  lastTouchEnd = now;
+}, { passive: false });

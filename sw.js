@@ -1,5 +1,5 @@
 // Service worker: app shell offline (cache-first) y red para todo lo demás.
-const CACHE = 'pm-shell-v5';
+const CACHE = 'pm-shell-v6';
 const SHELL = [
   './',
   'index.html',
