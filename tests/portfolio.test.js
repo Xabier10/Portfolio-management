@@ -34,6 +34,14 @@ test('gennemsnitsmetoden: coste medio en DKK con tipo de cambio histórico', () 
   assert.equal(p.shares, 15);
 });
 
+test('tipo de cuenta deducido del nombre del broker', async () => {
+  const { accountOf } = await import('../js/ledger.js');
+  assert.equal(accountOf('Nordnet ASK', {}), 'ask');
+  assert.equal(accountOf('Nordnet AKT', {}), 'normal');
+  assert.equal(accountOf('Saxo Ratepension', {}), 'pension');
+  assert.equal(accountOf('Nordnet ASK', { 'Nordnet ASK': { account: 'normal' } }), 'normal');
+});
+
 test('aktiesparekonto es un pool separado', () => {
   const txs = [
     { id: 'a', type: 'buy', ticker: 'X', shares: 1, cost: 100, date: '2024-01-01', broker: 'Nordnet ASK' },

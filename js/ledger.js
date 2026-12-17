@@ -18,7 +18,14 @@ export const TAX_CLASSES = {
   capital: 'Fondo no-ABIS / bonos · lager (kapitalindkomst)',
 };
 
-export const accountOf = (broker, brokers) => brokers?.[broker]?.account || 'normal';
+/** Tipo de cuenta: el configurado en Ajustes o, si no hay, deducido del nombre del broker. */
+export function accountOf(broker, brokers) {
+  const cfg = brokers?.[broker]?.account;
+  if (cfg) return cfg;
+  if (/\bASK\b|aktiesparekonto/i.test(broker || '')) return 'ask';
+  if (/pension|aldersopsparing|ratepension/i.test(broker || '')) return 'pension';
+  return 'normal';
+}
 
 export function poolKey(ticker, broker, brokers) {
   const acc = accountOf(broker, brokers);

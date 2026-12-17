@@ -4,7 +4,7 @@ import { refreshQuotes, refreshHistory, providerStatus, searchTickers } from './
 import { lotsToCsv, dividendsToCsv } from './csv.js';
 import { readFileText, parseBrokerFile, productKey, toEntries } from './importers.js';
 import { encrypt, decrypt, pushRemote, pullRemote, encryptedBackup } from './sync.js';
-import { ACCOUNTS, TAX_CLASSES } from './ledger.js';
+import { ACCOUNTS, TAX_CLASSES, accountOf } from './ledger.js';
 import { thresholdFor } from './tax-dk.js';
 import { todayIso, yearOf } from './dates.js';
 import { parseLedgerCsv, ledgerToCsv, canLinkFile, saveHandle, loadHandle } from './ledger-file.js';
@@ -389,7 +389,7 @@ function renderBrokerConfig(s) {
         const c = s.brokers[b] || {};
         return `<fieldset class="broker" data-broker="${esc(b)}">
           <legend>${esc(b)}</legend>
-          <select name="acc" aria-label="Tipo de cuenta">${Object.entries(ACCOUNTS).map(([k, v]) => `<option value="${k}" ${(c.account || 'normal') === k ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select>
+          <select name="acc" aria-label="Tipo de cuenta">${Object.entries(ACCOUNTS).map(([k, v]) => `<option value="${k}" ${accountOf(b, s.brokers) === k ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select>
           <label>Comisión %<input name="pct" type="number" step="any" min="0" value="${c.feePct ?? ''}" placeholder="0,1"></label>
           <label>Mínimo DKK<input name="min" type="number" step="any" min="0" value="${c.feeMin ?? ''}" placeholder="29"></label>
         </fieldset>`;
