@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="description" content="Registra y controla tu portfolio de acciones">
+  <title>Portfolio</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <h1>Portfolio</h1>
+    <div class="topbar-actions">
+      <button id="btn-refresh" class="icon-btn" title="Actualizar cotizaciones" aria-label="Actualizar cotizaciones">⟳</button>
+      <button id="btn-settings" class="icon-btn" title="Ajustes" aria-label="Ajustes">⚙</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="summary" class="summary" aria-live="polite"></section>
+    <p id="status" class="status"></p>
+    <nav id="broker-filter" class="chips" aria-label="Filtrar por broker"></nav>
+    <section id="positions" class="positions"></section>
+    <p id="empty" class="empty" hidden>
+      Aún no hay operaciones. Pulsa <strong>+</strong> para añadir la primera.
+    </p>
+  </main>
+
+  <button id="btn-add" class="fab" aria-label="Añadir operación">+</button>
+
+  <!-- Lot form -->
+  <dialog id="lot-dialog">
+    <form id="lot-form" method="dialog">
+      <h2 id="lot-title">Nueva operación</h2>
+      <input type="hidden" name="id">
+      <label>Ticker
+        <input name="ticker" required autocomplete="off" autocapitalize="characters" placeholder="AAPL, SAN.MC, ASML.AS…" list="ticker-list">
+      </label>
+      <div class="row">
+        <label>Nº acciones
+          <input name="shares" type="number" step="any" min="0" required inputmode="decimal">
+        </label>
+        <label>Coste total
+          <input name="cost" type="number" step="any" min="0" required inputmode="decimal">
+        </label>
+      </div>
+      <p class="hint" id="lot-unit-price"></p>
+      <div class="row">
+        <label>Fecha
+          <input name="date" type="date" required>
+        </label>
+        <label>Broker
+          <input name="broker" required list="broker-list" autocomplete="off">
+        </label>
+      </div>
+      <label>Notas (opcional)
+        <input name="notes" autocomplete="off">
+      </label>
+      <menu>
+        <button type="button" id="lot-delete" class="danger" hidden>Eliminar</button>
+        <span class="spacer"></span>
+        <button type="button" value="cancel" data-close>Cancelar</button>
+        <button type="submit" value="save" class="primary">Guardar</button>
+      </menu>
+    </form>
+  </dialog>
+  <datalist id="ticker-list"></datalist>
+  <datalist id="broker-list"></datalist>
+
+  <!-- Manual price -->
+  <dialog id="price-dialog">
+    <form id="price-form" method="dialog">
+      <h2>Precio manual · <span id="price-ticker"></span></h2>
+      <p class="hint">Úsalo si el proveedor no encuentra el ticker. Déjalo vacío para volver al precio automático.</p>
+      <div class="row">
+        <label>Precio
+          <input name="price" type="number" step="any" min="0" inputmode="decimal">
+        </label>
+        <label>Divisa
+          <input name="currency" maxlength="3" autocapitalize="characters">
+        </label>
+      </div>
+      <menu>
+        <span class="spacer"></span>
+        <button type="button" data-close>Cancelar</button>
+        <button type="submit" class="primary">Guardar</button>
+      </menu>
+    </form>
+  </dialog>
+
+  <!-- Settings -->
+  <dialog id="settings-dialog">
+    <form id="settings-form" method="dialog">
+      <h2>Ajustes</h2>
+      <label>Proveedor de cotizaciones
+        <select name="provider">
+          <option value="yahoo">Yahoo Finance (vía proxy CORS)</option>
+          <option value="finnhub">Finnhub (API key, solo EE. UU. en plan gratuito)</option>
+        </select>
+      </label>
+      <label data-for="yahoo">URL del proxy
+        <input name="proxyUrl" type="url" placeholder="https://mi-proxy.workers.dev">
+        <span class="hint">Despliega <code>worker/yahoo-proxy.js</code> en Cloudflare Workers (gratis). Ver README.</span>
+      </label>
+      <label data-for="finnhub">API key de Finnhub
+        <input name="finnhubKey" autocomplete="off">
+      </label>
+      <div class="row">
+        <label>Divisa base
+          <input name="baseCurrency" maxlength="3" autocapitalize="characters" required>
+        </label>
+        <label>Auto-actualizar (min)
+          <input name="autoRefresh" type="number" min="0" step="1" inputmode="numeric">
+        </label>
+      </div>
+      <label class="check"><input type="checkbox" name="privacy"> Modo privado (ocultar importes)</label>
+
+      <h3>Datos</h3>
+      <div class="data-actions">
+        <button type="button" id="btn-export">Exportar JSON</button>
+        <button type="button" id="btn-export-csv">Exportar CSV</button>
+        <label class="button">Importar JSON / CSV
+          <input type="file" id="file-import" accept=".json,.csv,application/json,text/csv" hidden>
+        </label>
+      </div>
+      <menu>
+        <span class="spacer"></span>
+        <button type="button" data-close>Cancelar</button>
+        <button type="submit" class="primary">Guardar</button>
+      </menu>
+    </form>
+  </dialog>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
