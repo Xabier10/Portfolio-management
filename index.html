@@ -251,6 +251,17 @@
         <button type="button" id="btn-sync-pull">Descargar</button>
       </div>
 
+      <h3>Libro de operaciones (iCloud)</h3>
+      <p class="hint">Un fichero CSV con todas tus compras, ventas y dividendos, guardado en iCloud Drive (u otra nube). Al cargarlo <b>sustituye</b> las operaciones de la app. Formato en el README.</p>
+      <p id="ledger-info" class="hint"></p>
+      <div class="data-actions">
+        <label class="button primary-btn">Cargar libro
+          <input type="file" id="file-ledger" accept=".csv,.txt,text/csv,text/plain" hidden>
+        </label>
+        <button type="button" id="btn-ledger-link" hidden>Vincular fichero (auto-recarga)</button>
+        <button type="button" id="btn-ledger-export">Exportar libro</button>
+      </div>
+
       <h3>Datos</h3>
       <div class="data-actions">
         <button type="button" id="btn-export">Copia JSON</button>
@@ -290,6 +301,7 @@
     </form>
   </dialog>
 
+  <input type="file" id="file-ledger-quick" accept=".csv,.txt,text/csv,text/plain" hidden>
   <datalist id="ticker-list"></datalist>
   <datalist id="broker-list"></datalist>
   <datalist id="sector-list"></datalist>

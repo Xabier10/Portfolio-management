@@ -1,0 +1,9 @@
+# Libro de operaciones · Portfolio PWA
+# tipo: compra | venta | dividendo
+# importe: compra = coste total con comisiones · venta = importe neto recibido · dividendo = bruto (retencion aparte)
+# fecha: AAAA-MM-DD o DD/MM/AAAA · decimales con coma o punto · las líneas con # se ignoran
+# Ejemplos (quita el # para usarlos):
+# compra;NOVO-B.CO;50;25000;2022-03-10;Saxo;;;;
+# venta;AAPL;5;1100;10/02/2025;Saxo;;;;
+# dividendo;AAPL;;7,50;15/05/2025;Saxo;1,13;USD;;
+tipo;ticker;acciones;importe;fecha;broker;retencion;divisa;cambio_dkk;notas

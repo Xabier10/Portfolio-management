@@ -1,11 +1,11 @@
 // Vista "Cartera": resumen, posiciones ordenadas por valor y lotes desplegables.
-import { money, moneyShort, num, unit, unitNum, qty, pct, tone, fmtDate, esc } from './format.js';
+import { money, moneyShort, num, unit, unitNum, qty, pct, tone, fmtDate, esc, timeAgo } from './format.js';
 import { TAX_CLASSES } from '../ledger.js';
 
 const CLASS_TAG = { abis: 'ABIS', capital: 'Kapital' };
 const ACC_TAG = { ask: 'ASK', pension: 'Pensión' };
 
-export function renderPortfolio(root, { pf, ui, txs }) {
+export function renderPortfolio(root, { pf, ui, txs, ledgerFile, ledgerDirty }) {
   const base = pf.base;
   const brokers = [...new Set(txs.map((t) => t.broker))].sort((a, b) => a.localeCompare(b));
   if (ui.broker !== 'all' && !brokers.includes(ui.broker)) ui.broker = 'all';
@@ -15,11 +15,16 @@ export function renderPortfolio(root, { pf, ui, txs }) {
 
   if (!txs.length) {
     root.innerHTML = `<div class="empty"><p>Aún no hay operaciones.</p>
-      <p>Pulsa <strong>+</strong> para añadir la primera, o importa un extracto de tu broker desde <strong>⚙ Ajustes → Datos</strong>.</p></div>`;
+      <p>Pulsa <strong>+</strong> para añadir la primera, carga tu libro de operaciones o importa un extracto de tu broker desde <strong>⚙ Ajustes</strong>.</p>
+      <p><button class="cta" data-action="load-ledger">Cargar libro de operaciones</button></p></div>`;
     return;
   }
 
-  root.innerHTML = `
+  const bar = ledgerFile
+    ? `<div class="ledger-bar"><span>Libro <b>${esc(ledgerFile.name)}</b> · ${timeAgo(ledgerFile.loadedAt)}${ledgerDirty ? ' · <span class="warn-inline">cambios sin exportar</span>' : ''}</span>
+        <button data-action="reload-ledger">Recargar</button></div>`
+    : '';
+  root.innerHTML = `${bar}
     <section class="summary">
       <div class="card big">
         <span class="label">Valor de mercado</span>

@@ -1,3 +1,7 @@
 node_modules/
 .DS_Store
 .wrangler/
+
+# Datos personales: nunca al repositorio (es público)
+mis-datos/
+*.enc.json

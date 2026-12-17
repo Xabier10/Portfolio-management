@@ -10,6 +10,7 @@ const KEYS = {
   hist: 'pm.hist.v1',
   settings: 'pm.settings.v1',
   modified: 'pm.modified.v1',
+  ledgerFile: 'pm.ledgerfile.v1',
 };
 
 const DEFAULT_SETTINGS = {
@@ -186,6 +187,19 @@ export const store = {
     }
     if (data.manualPrices) store.savePrices({ ...store.getPrices(), ...data.manualPrices });
     return { lots: lots.length, dividends: divs.length };
+  },
+
+  /** Sustituye todas las operaciones y dividendos (carga del libro de operaciones). */
+  replaceLedger({ lots, dividends }, fileInfo) {
+    write(KEYS.lots, lots);
+    write(KEYS.dividends, dividends);
+    if (fileInfo) write(KEYS.ledgerFile, { ...fileInfo, appliedAt: store.lastModified() }, { userData: false });
+  },
+  getLedgerFile: () => read(KEYS.ledgerFile, null),
+  /** ¿Hay cambios hechos en la app después de la última carga del libro? */
+  hasChangesSinceLedger: () => {
+    const f = read(KEYS.ledgerFile, null);
+    return !!f && store.lastModified() > (f.appliedAt || 0);
   },
 
   /** Añade operaciones/dividendos evitando duplicados (mismo id). */

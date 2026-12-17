@@ -62,3 +62,35 @@ test('Interactive Brokers: trades, dividendos y retenciones', () => {
   const d = records.find((r) => r.kind === 'dividend');
   assert.equal(d.withheld, 0.36);
 });
+
+import { parseLedgerCsv, ledgerToCsv } from '../js/ledger-file.js';
+
+test('libro de operaciones: dictado → CSV → app y vuelta', () => {
+  const txt = [
+    '# comentario',
+    'tipo;ticker;acciones;importe;fecha;broker;retencion;divisa;cambio_dkk;notas',
+    'compra;novo-b.co;50;25.000,00;10/03/2022;Saxo;;;;',
+    'compra;AAPL;20;3000;2022-06-15;Saxo;;;;primera',
+    'venta;AAPL;5;1100,5;2025-02-10;Saxo;;;;',
+    'dividendo;AAPL;;7,50;2025-05-15;Saxo;1,13;USD;;',
+    'compra;AAPL;20;3000;2022-06-15;Saxo;;;;',
+    'regalo;X;1;1;2024-01-01;Saxo;;;;',
+  ].join('\n');
+  const r = parseLedgerCsv(txt);
+  assert.equal(r.lots.length, 4);
+  assert.equal(r.dividends.length, 1);
+  assert.equal(r.errors.length, 1);
+  assert.equal(r.errors[0].line, 8);
+  assert.equal(r.lots[0].ticker, 'NOVO-B.CO');
+  assert.equal(r.lots[0].cost, 25000);
+  assert.equal(r.lots[0].date, '2022-03-10');
+  assert.equal(r.lots[2].type, 'sell');
+  assert.equal(r.lots[2].cost, 1100.5);
+  assert.notEqual(r.lots[1].id, r.lots[3].id, 'filas idénticas tienen id distinto');
+  assert.equal(parseLedgerCsv(txt).lots[0].id, r.lots[0].id, 'ids estables entre cargas');
+  const back = parseLedgerCsv(ledgerToCsv(r.lots, r.dividends));
+  assert.equal(back.errors.length, 0);
+  assert.equal(back.lots.length, 4);
+  assert.equal(back.dividends[0].withheld, 1.13);
+  assert.equal(back.lots.find((l) => l.type === 'sell').cost, 1100.5);
+});

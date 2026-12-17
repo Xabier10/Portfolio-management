@@ -1,5 +1,5 @@
 // Service worker: app shell offline (cache-first) y red para todo lo demás.
-const CACHE = 'pm-shell-v2';
+const CACHE = 'pm-shell-v3';
 const SHELL = [
   './',
   'index.html',
@@ -17,6 +17,7 @@ const SHELL = [
   'js/xirr.js',
   'js/sync.js',
   'js/importers.js',
+  'js/ledger-file.js',
   'js/ui/format.js',
   'js/ui/charts.js',
   'js/ui/view-portfolio.js',

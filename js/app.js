@@ -7,6 +7,7 @@ import { encrypt, decrypt, pushRemote, pullRemote, encryptedBackup } from './syn
 import { ACCOUNTS, TAX_CLASSES } from './ledger.js';
 import { thresholdFor } from './tax-dk.js';
 import { todayIso, yearOf } from './dates.js';
+import { parseLedgerCsv, ledgerToCsv, canLinkFile, saveHandle, loadHandle } from './ledger-file.js';
 import { $, $$, esc, setPrivacy, timeAgo, money, fmtDate } from './ui/format.js';
 import { bindLineChart } from './ui/charts.js';
 import { renderPortfolio } from './ui/view-portfolio.js';
@@ -53,6 +54,8 @@ function render() {
     hist: store.getHist(),
     tickerMeta: store.getTickerMeta(),
     historyAvailable: providerStatus(settings).history,
+    ledgerFile: store.getLedgerFile(),
+    ledgerDirty: store.hasChangesSinceLedger(),
   };
   const views = { portfolio: renderPortfolio, dividends: renderDividends, tax: renderTax, analysis: renderAnalysis };
   for (const [name, fn] of Object.entries(views)) {
@@ -375,6 +378,7 @@ function openSettings() {
   f.syncAuto.checked = !!s.sync.auto;
   renderBrokerConfig(s);
   toggleProviderFields();
+  $('#ledger-info').textContent = ledgerInfo();
   $('#settings-dialog').showModal();
 }
 
@@ -477,6 +481,85 @@ $('#file-restore').addEventListener('change', async (e) => {
     refresh({ silent: true });
   } catch (err) { alert(`No se pudo restaurar: ${err.message}`); }
 });
+
+// ---------- Libro de operaciones (fichero en iCloud) ----------
+async function applyLedger(text, file, { auto = false } = {}) {
+  const r = parseLedgerCsv(text);
+  if (!r.lots.length && !r.dividends.length && !r.errors.length) throw new Error('El fichero está vacío');
+  if (r.errors.length) {
+    const msg = r.errors.slice(0, 8).map((e) => `Línea ${e.line}: ${e.message}`).join('\n');
+    if (auto) { setStatus(`Libro con errores, no se ha cargado: ${r.errors[0] && `línea ${r.errors[0].line}`}`, 'warn'); return false; }
+    if (!confirm(`${r.errors.length} línea(s) con errores:\n${msg}\n\n¿Cargar solo las líneas correctas?`)) return false;
+  }
+  if (!auto && store.hasChangesSinceLedger() &&
+      !confirm('Has hecho cambios en la app después de la última carga del libro y se perderán.\n(Usa «Exportar libro» para guardarlos.) ¿Continuar?')) return false;
+  store.replaceLedger(r, { name: file.name, lastModified: file.lastModified, loadedAt: Date.now() });
+  render();
+  setStatus(`Libro «${file.name}» cargado: ${r.lots.length} operaciones y ${r.dividends.length} dividendos${r.errors.length ? ` (${r.errors.length} líneas omitidas)` : ''}.`);
+  refresh({ silent: true });
+  return true;
+}
+
+function ledgerInfo() {
+  const f = store.getLedgerFile();
+  if (!f) return 'Aún no has cargado ningún libro.';
+  return `Último: «${f.name}» (modificado ${new Date(f.lastModified).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })}), cargado ${timeAgo(f.loadedAt)}${store.hasChangesSinceLedger() ? ' · hay cambios hechos en la app sin exportar' : ''}.`;
+}
+
+const onLedgerFile = async (e) => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  try {
+    if (await applyLedger(await file.text(), file)) $('#settings-dialog').close();
+  } catch (err) { alert(`No se pudo cargar el libro: ${err.message}`); }
+};
+$('#file-ledger').addEventListener('change', onLedgerFile);
+$('#file-ledger-quick').addEventListener('change', onLedgerFile);
+
+$('#btn-ledger-export').addEventListener('click', () => {
+  const name = store.getLedgerFile()?.name || 'operaciones.csv';
+  download(name, ledgerToCsv(store.getLots(), store.getDividends()), 'text/csv');
+  const f = store.getLedgerFile();
+  if (f) store.replaceLedger({ lots: store.getLots(), dividends: store.getDividends() }, { ...f, loadedAt: Date.now() });
+});
+
+// Chrome/Edge de escritorio: vincular el fichero y recargarlo solo cuando cambie
+if (canLinkFile()) $('#btn-ledger-link').hidden = false;
+$('#btn-ledger-link').addEventListener('click', async () => {
+  try {
+    const [h] = await window.showOpenFilePicker({ types: [{ description: 'CSV', accept: { 'text/csv': ['.csv', '.txt'] } }] });
+    await saveHandle(h);
+    const file = await h.getFile();
+    if (await applyLedger(await file.text(), file)) $('#settings-dialog').close();
+  } catch (err) { if (err.name !== 'AbortError') alert(err.message); }
+});
+
+async function checkLinkedLedger() {
+  if (!canLinkFile()) return;
+  const h = await loadHandle();
+  if (!h || (await h.queryPermission?.({ mode: 'read' })) !== 'granted') return;
+  try {
+    const file = await h.getFile();
+    const f = store.getLedgerFile();
+    if (!f || file.lastModified !== f.lastModified || file.name !== f.name) await applyLedger(await file.text(), file, { auto: true });
+  } catch {}
+}
+
+/** Recargar desde la barra de la cartera: fichero vinculado o selector de ficheros (iPhone/iPad). */
+async function reloadLedger() {
+  const h = canLinkFile() ? await loadHandle() : null;
+  if (h) {
+    try {
+      if ((await h.requestPermission?.({ mode: 'read' })) === 'granted') {
+        const file = await h.getFile();
+        await applyLedger(await file.text(), file);
+        return;
+      }
+    } catch {}
+  }
+  $('#file-ledger-quick').click();
+}
 
 // ---------- Importar extracto de broker ----------
 let pendingImport = null;
@@ -618,6 +701,8 @@ $('main').addEventListener('click', (e) => {
     case 'tax-year': ui.taxYear = Number(a.dataset.year); render(); break;
     case 'alloc-dim': ui.allocDim = a.dataset.dim; render(); break;
     case 'reload-history': refresh({ forceHistory: true }); break;
+    case 'reload-ledger': reloadLedger(); break;
+    case 'load-ledger': $('#file-ledger-quick').click(); break;
   }
 });
 $('main').addEventListener('change', (e) => {
@@ -636,7 +721,7 @@ $('#btn-privacy').addEventListener('click', () => {
 });
 window.addEventListener('online', () => refresh({ silent: true }));
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible') setStatus(lastUpdateText());
+  if (document.visibilityState === 'visible') { setStatus(lastUpdateText()); checkLinkedLedger(); }
 });
 
 // ---------- Arranque ----------
@@ -647,5 +732,6 @@ setStatus(lastUpdateText());
 scheduleAutoRefresh();
 (async () => {
   if (store.getSettings().sync.auto) await syncPull({ quiet: true, onlyIfNewer: true });
+  await checkLinkedLedger();
   refresh({ silent: true });
 })();

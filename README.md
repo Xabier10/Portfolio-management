@@ -54,6 +54,28 @@ Registro con retención en origen, resumen de 12 meses, rentabilidad por dividen
 - **Rebalanceo** hacia pesos objetivo: completo (con impuesto estimado de las ventas) o solo con una nueva aportación.
 - **Alertas de precio** (notificación) mientras la app está abierta.
 
+### Libro de operaciones (iCloud)
+Todas tus compras, ventas y dividendos pueden vivir en **un único CSV** guardado en iCloud Drive (o Google Drive,
+Dropbox…), editable con Numbers o Excel. Es la fuente de verdad: al cargarlo **sustituye** las operaciones de la app.
+
+```csv
+tipo;ticker;acciones;importe;fecha;broker;retencion;divisa;cambio_dkk;notas
+compra;NOVO-B.CO;50;25000;2022-03-10;Saxo;;;;
+venta;AAPL;5;1100;10/02/2025;Saxo;;;;
+dividendo;AAPL;;7,50;15/05/2025;Saxo;1,13;USD;;
+```
+
+- `importe`: compra = coste total con comisiones · venta = importe neto recibido · dividendo = bruto.
+- `retencion` y `divisa` solo para dividendos; `cambio_dkk` (opcional) fuerza el tipo de cambio de esa operación.
+- Fechas `AAAA-MM-DD` o `DD/MM/AAAA`; decimales con coma o punto; separador `;` o `,`; líneas con `#` = comentarios.
+- Plantilla vacía: [`plantillas/operaciones.csv`](plantillas/operaciones.csv).
+
+En la app: **⚙ Ajustes → Libro de operaciones → Cargar libro** (en iPhone/iPad elige el fichero en *iCloud Drive*).
+Después, la barra de la Cartera muestra el libro cargado y un botón **Recargar** para leer la última versión.
+En Chrome/Edge de escritorio, **Vincular fichero** lo recarga solo cada vez que cambia.
+Si añades operaciones desde la app, **Exportar libro** genera el CSV actualizado con el mismo nombre para guardarlo en iCloud;
+la app avisa antes de recargar si hay cambios sin exportar. Los errores se indican por número de línea.
+
 ### Datos
 - **Importar extractos de broker** (CSV): detecta columnas en inglés, español y danés. Probado con ficheros
   de ejemplo con el formato de **DEGIRO** (Transactions), **Nordnet** (UTF-16, tabuladores) e
