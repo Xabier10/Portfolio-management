@@ -1,5 +1,5 @@
 // Cálculo completo de la cartera a partir del estado guardado. Puro (sin DOM).
-import { processLedger, accountOf } from './ledger.js';
+import { processLedger, accountOf, inferCurrency } from './ledger.js';
 import { yearlyReport, simulateSale, estimateFee, DEFAULT_TAX } from './tax-dk.js';
 import { closeOn } from './hist.js';
 import { xirr } from './xirr.js';
@@ -19,7 +19,7 @@ export function buildPortfolio(s) {
   const meta = s.tickerMeta || {};
   const today = todayIso();
 
-  const currencyOf = (t) => s.prices[t]?.currency || meta[t]?.currency || base;
+  const currencyOf = (t) => s.prices[t]?.currency || meta[t]?.currency || inferCurrency(t) || base;
   const fxNow = (c) => (c === 'DKK' ? 1 : Number.isFinite(s.fx[c]?.rate) ? s.fx[c].rate : null);
   const fxOn = (c, iso) => (c === 'DKK' ? 1 : closeOn(s.hist[`${c}DKK=X`], iso));
   const nowPrice = (t) => (Number.isFinite(s.prices[t]?.price) ? s.prices[t].price : null);

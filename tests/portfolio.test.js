@@ -187,3 +187,24 @@ test('CSV: ida y vuelta y números europeos', () => {
   assert.equal(parseNumber('1.234,56'), 1234.56);
   assert.equal(parseNumber('1,234.56'), 1234.56);
 });
+
+test('divisa deducida del sufijo cuando no hay cotización (posiciones cerradas)', async () => {
+  const { inferCurrency } = await import('../js/ledger.js');
+  assert.equal(inferCurrency('SPNO.CO'), 'DKK');
+  assert.equal(inferCurrency('ENR.DE'), 'EUR');
+  assert.equal(inferCurrency('ASML.AS'), 'EUR');
+  assert.equal(inferCurrency('VUSA.L'), 'GBP');
+  assert.equal(inferCurrency('AAPL'), 'USD');
+  assert.equal(inferCurrency('USDDKK=X'), null);
+  const pf = buildPortfolio({
+    txs: [
+      { id: 'b', type: 'buy', ticker: 'SPNO.CO', shares: 5, cost: 452, date: '2021-12-01', broker: 'Nordnet' },
+      { id: 's', type: 'sell', ticker: 'SPNO.CO', shares: 5, cost: 1052.5, date: '2025-07-31', broker: 'Nordnet' },
+    ],
+    dividends: [], prices: {}, fx: { EUR: { rate: 7.5 } }, hist: {}, tickerMeta: {},
+    settings: { baseCurrency: 'EUR' },
+  });
+  const p = pf.closed[0];
+  assert.equal(p.currency, 'DKK');
+  assert.ok(Math.abs(p.realizedBase - 600.5 / 7.5) < 0.01, `realizado ${p.realizedBase}`);
+});

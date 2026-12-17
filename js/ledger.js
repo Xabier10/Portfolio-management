@@ -6,6 +6,23 @@
 // cada cuenta de pensión es un pool independiente.
 import { yearOf } from './dates.js';
 
+// Divisa de cotización deducida del sufijo de bolsa de Yahoo (sin sufijo = EE. UU.).
+const SUFFIX_CCY = {
+  CO: 'DKK', ST: 'SEK', OL: 'NOK', HE: 'EUR', IC: 'ISK',
+  DE: 'EUR', F: 'EUR', BE: 'EUR', MU: 'EUR', SG: 'EUR', DU: 'EUR', HM: 'EUR', HA: 'EUR',
+  AS: 'EUR', PA: 'EUR', BR: 'EUR', MC: 'EUR', MI: 'EUR', LS: 'EUR', IR: 'EUR', VI: 'EUR', AT: 'EUR',
+  L: 'GBP', SW: 'CHF', TO: 'CAD', V: 'CAD', AX: 'AUD', NZ: 'NZD', T: 'JPY', HK: 'HKD',
+  SS: 'CNY', SZ: 'CNY', KS: 'KRW', TW: 'TWD', SI: 'SGD', JO: 'ZAR', TA: 'ILS', SA: 'BRL', MX: 'MXN',
+  WA: 'PLN', PR: 'CZK', BD: 'HUF', IS: 'TRY', NS: 'INR', BO: 'INR',
+};
+export function inferCurrency(ticker) {
+  const t = String(ticker || '').toUpperCase();
+  if (/=X$/.test(t)) return null;
+  const m = t.match(/\.([A-Z]{1,3})$/);
+  if (!m) return 'USD';
+  return SUFFIX_CCY[m[1]] || null;
+}
+
 export const ACCOUNTS = {
   normal: 'Normal (frie midler)',
   ask: 'Aktiesparekonto (17 %)',

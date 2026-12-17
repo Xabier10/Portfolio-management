@@ -4,7 +4,7 @@ import { refreshQuotes, refreshHistory, providerStatus, searchTickers } from './
 import { lotsToCsv, dividendsToCsv } from './csv.js';
 import { readFileText, parseBrokerFile, productKey, toEntries } from './importers.js';
 import { encrypt, decrypt, pushRemote, pullRemote, encryptedBackup } from './sync.js';
-import { ACCOUNTS, TAX_CLASSES, accountOf } from './ledger.js';
+import { ACCOUNTS, TAX_CLASSES, accountOf, inferCurrency } from './ledger.js';
 import { thresholdFor } from './tax-dk.js';
 import { todayIso, yearOf } from './dates.js';
 import { parseLedgerCsv, ledgerToCsv, canLinkFile, saveHandle, loadHandle } from './ledger-file.js';
@@ -118,7 +118,8 @@ async function refresh({ silent = false, history = true, forceHistory = false } 
   if (!silent) setStatus('Actualizando cotizaciones…');
   const errors = [];
   try {
-    const divCcys = divs.map((d) => d.currency).filter(Boolean);
+    // Divisas a cotizar aunque no haya precio: dividendos y posiciones cerradas (que ya no se cotizan).
+    const divCcys = [...divs.map((d) => d.currency), ...[...closed].map(inferCurrency)].filter(Boolean);
     const q = await refreshQuotes(tickers, settings, store.getPrices(), store.getFx(), divCcys);
     store.savePrices(q.prices);
     store.saveFx(q.fx);
@@ -148,7 +149,7 @@ function historyNeeds(txs, divs, prices) {
   const needs = {};
   const want = (sym, iso) => { if (!needs[sym] || iso < needs[sym]) needs[sym] = iso; };
   const startFor = (iso) => `${yearOf(iso) - 1}-12-15`; // incluye el cierre del 31/12 anterior
-  const ccyOf = (t) => prices[t]?.currency || store.getTickerMeta()[t]?.currency;
+  const ccyOf = (t) => prices[t]?.currency || store.getTickerMeta()[t]?.currency || inferCurrency(t);
   for (const t of txs) {
     if (!prices[t.ticker]?.manual) want(t.ticker, startFor(t.date));
     const c = ccyOf(t.ticker);
