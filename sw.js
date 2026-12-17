@@ -1,5 +1,5 @@
 // Service worker: app shell offline (cache-first) y red para todo lo demás.
-const CACHE = 'pm-shell-v1';
+const CACHE = 'pm-shell-v2';
 const SHELL = [
   './',
   'index.html',
@@ -10,6 +10,19 @@ const SHELL = [
   'js/portfolio.js',
   'js/prices.js',
   'js/csv.js',
+  'js/dates.js',
+  'js/hist.js',
+  'js/ledger.js',
+  'js/tax-dk.js',
+  'js/xirr.js',
+  'js/sync.js',
+  'js/importers.js',
+  'js/ui/format.js',
+  'js/ui/charts.js',
+  'js/ui/view-portfolio.js',
+  'js/ui/view-dividends.js',
+  'js/ui/view-tax.js',
+  'js/ui/view-analysis.js',
   'icons/icon.svg',
   'icons/icon-192.png',
   'icons/icon-512.png',
@@ -43,5 +56,12 @@ self.addEventListener('fetch', (e) => {
         .catch(() => cached);
       return cached || network;
     })
+  );
+});
+
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  e.waitUntil(
+    self.clients.matchAll({ type: 'window' }).then((cs) => (cs[0] ? cs[0].focus() : self.clients.openWindow('./')))
   );
 });

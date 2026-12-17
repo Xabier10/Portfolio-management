@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0f172a">
-  <meta name="description" content="Registra y controla tu portfolio de acciones">
+  <meta name="description" content="Registra y controla tu portfolio de acciones, con fiscalidad danesa">
   <title>Portfolio</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
@@ -15,42 +15,53 @@
 </head>
 <body>
   <header class="topbar">
-    <h1>Portfolio</h1>
+    <h1 id="view-title">Cartera</h1>
     <div class="topbar-actions">
+      <button id="btn-privacy" class="icon-btn" title="Ocultar importes" aria-label="Ocultar importes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
       <button id="btn-refresh" class="icon-btn" title="Actualizar cotizaciones" aria-label="Actualizar cotizaciones">⟳</button>
       <button id="btn-settings" class="icon-btn" title="Ajustes" aria-label="Ajustes">⚙</button>
     </div>
   </header>
 
   <main>
-    <section id="summary" class="summary" aria-live="polite"></section>
-    <p id="status" class="status"></p>
-    <nav id="broker-filter" class="chips" aria-label="Filtrar por broker"></nav>
-    <section id="positions" class="positions"></section>
-    <p id="empty" class="empty" hidden>
-      Aún no hay operaciones. Pulsa <strong>+</strong> para añadir la primera.
-    </p>
+    <p id="status" class="status" aria-live="polite"></p>
+    <section id="view-portfolio" class="view" data-title="Cartera"></section>
+    <section id="view-dividends" class="view" data-title="Dividendos" hidden></section>
+    <section id="view-tax" class="view" data-title="Fiscal (Dinamarca)" hidden></section>
+    <section id="view-analysis" class="view" data-title="Análisis" hidden></section>
   </main>
 
-  <button id="btn-add" class="fab" aria-label="Añadir operación">+</button>
+  <button id="btn-add" class="fab" aria-label="Añadir">+</button>
 
-  <!-- Lot form -->
-  <dialog id="lot-dialog">
-    <form id="lot-form" method="dialog">
-      <h2 id="lot-title">Nueva operación</h2>
+  <nav class="tabbar" aria-label="Secciones">
+    <button data-view="portfolio" class="active"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg>Cartera</button>
+    <button data-view="dividends"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v8M9.5 10.2c0-1.2 1.1-2 2.5-2s2.5.8 2.5 1.8c0 2.4-5 1.2-5 3.8 0 1 1.1 1.9 2.5 1.9s2.5-.8 2.5-2"/></svg>Dividendos</button>
+    <button data-view="tax"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg>Fiscal</button>
+    <button data-view="analysis"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg>Análisis</button>
+  </nav>
+
+  <!-- Operación (compra / venta) -->
+  <dialog id="tx-dialog">
+    <form id="tx-form" method="dialog">
+      <h2 id="tx-title">Nueva operación</h2>
       <input type="hidden" name="id">
-      <label>Ticker
-        <input name="ticker" required autocomplete="off" autocapitalize="characters" placeholder="AAPL, SAN.MC, ASML.AS…" list="ticker-list">
+      <div class="segmented" role="radiogroup" aria-label="Tipo">
+        <label><input type="radio" name="type" value="buy" checked><span>Compra</span></label>
+        <label><input type="radio" name="type" value="sell"><span>Venta</span></label>
+      </div>
+      <label class="ticker-field">Ticker
+        <input name="ticker" required autocomplete="off" autocapitalize="characters" placeholder="Busca: Novo, AAPL, ISIN…" list="ticker-list">
+        <ul class="suggest" hidden></ul>
       </label>
       <div class="row">
         <label>Nº acciones
           <input name="shares" type="number" step="any" min="0" required inputmode="decimal">
         </label>
-        <label>Coste total
+        <label><span id="tx-amount-label">Coste total</span>
           <input name="cost" type="number" step="any" min="0" required inputmode="decimal">
         </label>
       </div>
-      <p class="hint" id="lot-unit-price"></p>
+      <p class="hint" id="tx-unit-price"></p>
       <div class="row">
         <label>Fecha
           <input name="date" type="date" required>
@@ -59,28 +70,100 @@
           <input name="broker" required list="broker-list" autocomplete="off">
         </label>
       </div>
-      <label>Notas (opcional)
-        <input name="notes" autocomplete="off">
-      </label>
+      <details class="advanced">
+        <summary>Avanzado</summary>
+        <label>Tipo de cambio (DKK por 1 unidad de la divisa del ticker)
+          <input name="fxDkk" type="number" step="any" min="0" inputmode="decimal" placeholder="Automático (histórico)">
+        </label>
+        <label>Notas
+          <input name="notes" autocomplete="off">
+        </label>
+      </details>
       <menu>
-        <button type="button" id="lot-delete" class="danger" hidden>Eliminar</button>
+        <button type="button" id="tx-delete" class="danger" hidden>Eliminar</button>
         <span class="spacer"></span>
-        <button type="button" value="cancel" data-close>Cancelar</button>
-        <button type="submit" value="save" class="primary">Guardar</button>
+        <button type="button" data-close>Cancelar</button>
+        <button type="submit" class="primary">Guardar</button>
       </menu>
     </form>
   </dialog>
-  <datalist id="ticker-list"></datalist>
-  <datalist id="broker-list"></datalist>
 
-  <!-- Manual price -->
-  <dialog id="price-dialog">
-    <form id="price-form" method="dialog">
-      <h2>Precio manual · <span id="price-ticker"></span></h2>
-      <p class="hint">Úsalo si el proveedor no encuentra el ticker. Déjalo vacío para volver al precio automático.</p>
+  <!-- Dividendo -->
+  <dialog id="div-dialog">
+    <form id="div-form" method="dialog">
+      <h2 id="div-title">Nuevo dividendo</h2>
+      <input type="hidden" name="id">
+      <label>Ticker
+        <input name="ticker" required autocomplete="off" autocapitalize="characters" list="ticker-list">
+      </label>
+      <div class="row">
+        <label>Bruto
+          <input name="gross" type="number" step="any" min="0" required inputmode="decimal">
+        </label>
+        <label>Retención en origen
+          <input name="withheld" type="number" step="any" min="0" inputmode="decimal" placeholder="0">
+        </label>
+      </div>
+      <div class="row">
+        <label>Divisa
+          <input name="currency" maxlength="3" autocapitalize="characters" placeholder="Del ticker">
+        </label>
+        <label>Fecha de pago
+          <input name="date" type="date" required>
+        </label>
+      </div>
+      <label>Broker
+        <input name="broker" required list="broker-list" autocomplete="off">
+      </label>
+      <details class="advanced">
+        <summary>Avanzado</summary>
+        <label>Tipo de cambio (DKK por 1 unidad)
+          <input name="fxDkk" type="number" step="any" min="0" inputmode="decimal" placeholder="Automático (histórico)">
+        </label>
+        <label>Notas
+          <input name="notes" autocomplete="off">
+        </label>
+      </details>
+      <p class="hint">EE. UU. retiene un 15 % con el formulario W-8BEN; Dinamarca solo descuenta hasta el 15 % del convenio. Lo retenido de más se reclama en el país de origen.</p>
+      <menu>
+        <button type="button" id="div-delete" class="danger" hidden>Eliminar</button>
+        <span class="spacer"></span>
+        <button type="button" data-close>Cancelar</button>
+        <button type="submit" class="primary">Guardar</button>
+      </menu>
+    </form>
+  </dialog>
+
+  <!-- Ajustes de un ticker -->
+  <dialog id="ticker-dialog">
+    <form id="ticker-form" method="dialog">
+      <h2>Ajustes · <span id="ticker-name"></span></h2>
+      <label>Tratamiento fiscal (Dinamarca)
+        <select name="taxClass"></select>
+        <span class="hint">ETF acumulativos: consulta si el fondo está en la lista ABIS de Skattestyrelsen.</span>
+      </label>
+      <div class="row">
+        <label>Sector / categoría
+          <input name="sector" list="sector-list" autocomplete="off">
+        </label>
+        <label>Peso objetivo (%)
+          <input name="target" type="number" step="any" min="0" max="100" inputmode="decimal">
+        </label>
+      </div>
+      <h3>Alertas de precio</h3>
+      <div class="row">
+        <label>Avisar si sube de
+          <input name="alertAbove" type="number" step="any" min="0" inputmode="decimal">
+        </label>
+        <label>Avisar si baja de
+          <input name="alertBelow" type="number" step="any" min="0" inputmode="decimal">
+        </label>
+      </div>
+      <h3>Precio manual</h3>
+      <p class="hint">Si el proveedor no encuentra el ticker. Vacío = automático.</p>
       <div class="row">
         <label>Precio
-          <input name="price" type="number" step="any" min="0" inputmode="decimal">
+          <input name="manualPrice" type="number" step="any" min="0" inputmode="decimal">
         </label>
         <label>Divisa
           <input name="currency" maxlength="3" autocapitalize="characters">
@@ -94,14 +177,16 @@
     </form>
   </dialog>
 
-  <!-- Settings -->
-  <dialog id="settings-dialog">
+  <!-- Ajustes -->
+  <dialog id="settings-dialog" class="wide">
     <form id="settings-form" method="dialog">
       <h2>Ajustes</h2>
-      <label>Proveedor de cotizaciones
+
+      <h3>Cotizaciones</h3>
+      <label>Proveedor
         <select name="provider">
-          <option value="yahoo">Yahoo Finance (vía proxy CORS)</option>
-          <option value="finnhub">Finnhub (API key, solo EE. UU. en plan gratuito)</option>
+          <option value="yahoo">Yahoo Finance (vía proxy CORS) · global + históricos</option>
+          <option value="finnhub">Finnhub (API key) · solo EE. UU., sin históricos</option>
         </select>
       </label>
       <label data-for="yahoo">URL del proxy
@@ -112,21 +197,71 @@
         <input name="finnhubKey" autocomplete="off">
       </label>
       <div class="row">
-        <label>Divisa base
+        <label>Divisa de visualización
           <input name="baseCurrency" maxlength="3" autocapitalize="characters" required>
         </label>
         <label>Auto-actualizar (min)
           <input name="autoRefresh" type="number" min="0" step="1" inputmode="numeric">
         </label>
       </div>
-      <label class="check"><input type="checkbox" name="privacy"> Modo privado (ocultar importes)</label>
+
+      <h3>Impuestos (residente en Dinamarca)</h3>
+      <label class="check"><input type="checkbox" name="married"> Casado/a (umbral del 27 % compartido ×2)</label>
+      <div class="row">
+        <label>Umbral 27 % este año (DKK/persona)
+          <input name="threshold" type="number" step="1" min="0" inputmode="numeric">
+        </label>
+        <label>Tipo kapitalindkomst (%)
+          <input name="capitalRate" type="number" step="0.1" min="0" max="60" inputmode="decimal">
+        </label>
+      </div>
+      <div class="row">
+        <label>Pérdidas acciones previas (DKK)
+          <input name="priorShareLosses" type="number" step="1" min="0" inputmode="numeric">
+        </label>
+        <label>Otra aktieindkomst este año (DKK)
+          <input name="otherShareIncome" type="number" step="1" inputmode="numeric">
+        </label>
+      </div>
+      <label>Crédito máx. por retención extranjera (%)
+        <input name="treatyRate" type="number" step="0.1" min="0" max="30" inputmode="decimal">
+      </label>
+
+      <h3>Brokers y cuentas</h3>
+      <p class="hint">Tipo de cuenta y comisión de venta estimada (para el neto tras venta).</p>
+      <div id="brokers-config"></div>
+
+      <h3>Sincronización entre dispositivos</h3>
+      <p class="hint">Se guarda cifrado (AES-256, con tu contraseña) en un Gist secreto de GitHub. Necesitas un token con permiso <code>gist</code>. Usa el mismo token, Gist ID y contraseña en cada dispositivo.</p>
+      <div class="row">
+        <label>Token GitHub
+          <input name="syncToken" type="password" autocomplete="off">
+        </label>
+        <label>Gist ID
+          <input name="gistId" autocomplete="off" placeholder="Se crea solo">
+        </label>
+      </div>
+      <label>Contraseña de cifrado
+        <input name="syncPass" type="password" autocomplete="new-password">
+        <span class="hint">Se guarda en este dispositivo para poder sincronizar automáticamente. Si la pierdes, los datos remotos no se pueden recuperar.</span>
+      </label>
+      <label class="check"><input type="checkbox" name="syncAuto"> Sincronizar automáticamente</label>
+      <div class="data-actions">
+        <button type="button" id="btn-sync-push">Subir ahora</button>
+        <button type="button" id="btn-sync-pull">Descargar</button>
+      </div>
 
       <h3>Datos</h3>
       <div class="data-actions">
-        <button type="button" id="btn-export">Exportar JSON</button>
-        <button type="button" id="btn-export-csv">Exportar CSV</button>
-        <label class="button">Importar JSON / CSV
-          <input type="file" id="file-import" accept=".json,.csv,application/json,text/csv" hidden>
+        <button type="button" id="btn-export">Copia JSON</button>
+        <button type="button" id="btn-export-enc">Copia cifrada</button>
+        <button type="button" id="btn-export-csv">CSV operaciones</button>
+        <button type="button" id="btn-export-divcsv">CSV dividendos</button>
+        <label class="button">Restaurar copia
+          <input type="file" id="file-restore" accept=".json,application/json" hidden>
+        </label>
+        <label class="button primary-btn">Importar extracto de broker
+          <input type="file" id="file-broker" accept=".csv,.txt,.tsv,text/csv" hidden>
         </label>
       </div>
       <menu>
@@ -136,6 +271,28 @@
       </menu>
     </form>
   </dialog>
+
+  <!-- Revisión de importación -->
+  <dialog id="import-dialog" class="wide">
+    <form id="import-form" method="dialog">
+      <h2>Importar extracto</h2>
+      <p id="import-summary" class="hint"></p>
+      <label>Broker / cuenta de estas operaciones
+        <input name="broker" required list="broker-list" autocomplete="off">
+      </label>
+      <p class="hint">Revisa el ticker de cada valor (formato Yahoo: <code>NOVO-B.CO</code>, <code>AAPL</code>, <code>VUSA.L</code>…). Deja vacío para omitirlo.</p>
+      <div id="import-products"></div>
+      <menu>
+        <span class="spacer"></span>
+        <button type="button" data-close>Cancelar</button>
+        <button type="submit" class="primary">Importar</button>
+      </menu>
+    </form>
+  </dialog>
+
+  <datalist id="ticker-list"></datalist>
+  <datalist id="broker-list"></datalist>
+  <datalist id="sector-list"></datalist>
 
   <script type="module" src="js/app.js"></script>
 </body>

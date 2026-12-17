@@ -1,8 +1,9 @@
 /**
  * Proxy CORS mínimo para Yahoo Finance (Cloudflare Workers, plan gratuito).
  *
- * Solo reenvía GET /v8/finance/chart/<SYMBOL> a query1.finance.yahoo.com
- * y añade cabeceras CORS. Respuestas cacheadas 60 s en el edge.
+ * Solo reenvía GET /v8/finance/chart/<SYMBOL> (cotizaciones e históricos) y
+ * /v1/finance/search (búsqueda de tickers) a query1.finance.yahoo.com y añade
+ * cabeceras CORS. Respuestas cacheadas 60 s en el edge.
  *
  * Despliegue:  npx wrangler deploy worker/yahoo-proxy.js --name pm-yahoo-proxy
  * Opcional: define ALLOWED_ORIGIN (p. ej. https://usuario.github.io) para
@@ -26,7 +27,7 @@ export default {
     }
 
     const url = new URL(request.url);
-    if (!/^\/v8\/finance\/chart\/[^/]+$/.test(url.pathname)) {
+    if (!/^\/v8\/finance\/chart\/[^/]+$/.test(url.pathname) && url.pathname !== '/v1/finance/search') {
       return new Response('Not found', { status: 404, headers: cors });
     }
 
