@@ -68,7 +68,7 @@ export function renderPortfolio(root, { pf, ui, txs, ledgerFile, ledgerDirty }) 
     <section class="positions">${positions.map((p) => positionHtml(p, base, ui, filtered)).join('')}</section>
 
     ${!filtered && pf.closed.length ? `
-      <details class="closed">
+      <details class="closed" ${ui.closedOpen ? 'open' : ''}>
         <summary>Posiciones cerradas (${pf.closed.length})</summary>
         <section class="positions">${pf.closed.map((p) => positionHtml(p, base, ui, false)).join('')}</section>
       </details>` : ''}
@@ -91,7 +91,7 @@ function positionHtml(p, base, ui, filtered) {
       <button class="pos-head" data-action="toggle" aria-expanded="${open}">
         <div class="pos-id"><span class="ticker">${esc(p.ticker)}</span><span class="name">${esc(p.name || p.brokers.join(' · '))}</span></div>
         <div class="pos-value"><span class="muted small">Realizado</span></div>
-        <div class="pos-pnl ${tone(p.realizedBase)}"><strong>${money(p.realizedBase, base, { sign: true })}</strong></div>
+        <div class="pos-pnl ${tone(p.realizedBase)}"><strong>${money(p.realizedBase, base, { sign: true })}</strong>${c !== base && p.realizedCcy != null ? `<span class="small">${money(p.realizedCcy, c, { sign: true })}</span>` : ''}</div>
         <div class="pos-net"><span class="muted small">TIR ${pct(p.irr)}</span></div>
         <span class="chev" aria-hidden="true">›</span>
       </button>

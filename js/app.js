@@ -19,6 +19,7 @@ const ui = {
   view: 'portfolio',
   broker: 'all',
   expanded: new Set(),
+  closedOpen: false,
   taxYear: null,
   allocDim: 'ticker',
   contribution: 0,
@@ -688,6 +689,11 @@ $('.tabbar').addEventListener('click', (e) => {
   render();
   window.scrollTo({ top: 0 });
 });
+
+// Recordar si la lista de posiciones cerradas está desplegada (cada render la recrea).
+$('main').addEventListener('toggle', (e) => {
+  if (e.target.matches?.('details.closed')) ui.closedOpen = e.target.open;
+}, true);
 
 $('main').addEventListener('click', (e) => {
   const a = e.target.closest('[data-action]');

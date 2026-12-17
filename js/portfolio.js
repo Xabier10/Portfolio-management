@@ -142,6 +142,7 @@ export function buildPortfolio(s) {
       taxBase: toBase(taxDkk),
       netBase: toBase(netDkk),
       realizedBase: toBase(realizedDkk),
+      realizedCcy: sum(tPools.flatMap((p) => p.sells), (x) => x.gainCcy),
       dividendsBase: toBase(divTotals.net),
       dividendYield: valueDkk > 0 ? divTotals.ttm / valueDkk : null,
       yieldOnCost: costDkk > 0 ? divTotals.ttm / costDkk : null,
