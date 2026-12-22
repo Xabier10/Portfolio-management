@@ -397,8 +397,8 @@ function renderBrokerConfig(s) {
         return `<fieldset class="broker" data-broker="${esc(b)}">
           <legend>${esc(b)}</legend>
           <select name="acc" aria-label="Tipo de cuenta">${Object.entries(ACCOUNTS).map(([k, v]) => `<option value="${k}" ${accountOf(b, s.brokers) === k ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select>
-          <label>Comisión %<input name="pct" type="number" step="any" min="0" value="${c.feePct ?? ''}" placeholder="0,1"></label>
-          <label>Mínimo DKK<input name="min" type="number" step="any" min="0" value="${c.feeMin ?? ''}" placeholder="29"></label>
+          <label>Comisión %<input name="pct" type="text" inputmode="decimal" autocomplete="off" value="${c.feePct ?? ''}" placeholder="0,1"></label>
+          <label>Mínimo DKK<input name="min" type="text" inputmode="decimal" autocomplete="off" value="${c.feeMin ?? ''}" placeholder="29"></label>
         </fieldset>`;
       }).join('')
     : '<p class="muted small">Aparecerán aquí cuando añadas operaciones.</p>';
@@ -759,3 +759,11 @@ document.addEventListener('touchend', (e) => {
   if (now - lastTouchEnd < 300 && !e.target.closest('input, select, textarea')) e.preventDefault();
   lastTouchEnd = now;
 }, { passive: false });
+
+// Campos decimales: el teclado español escribe coma; se guarda con punto para que Number() lo entienda.
+document.addEventListener('input', (e) => {
+  const el = e.target;
+  if (!(el instanceof HTMLInputElement) || el.inputMode !== 'decimal') return;
+  const v = el.value.replace(/,/g, '.').replace(/[^\d.\-]/g, '').replace(/(\..*)\./g, '$1');
+  if (v !== el.value) { const p = el.selectionStart; el.value = v; try { el.setSelectionRange(p, p); } catch {} }
+}, true);

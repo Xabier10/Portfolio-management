@@ -335,3 +335,8 @@ label.inline input { padding: 8px 10px; border-radius: 10px; border: 1px solid v
 html, body { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 button, a, [data-action], summary, label { touch-action: manipulation; }
 input, select, textarea { font-size: max(16px, 1em); }
+
+/* iOS: el selector de fecha tiene un ancho mínimo propio y desborda su columna */
+dialog label, .row > * { min-width: 0; }
+dialog input[type=date] { -webkit-appearance: none; appearance: none; min-width: 0; max-width: 100%; display: block; min-height: 42px; text-align: left; }
+dialog input[type=date]::-webkit-date-and-time-value { text-align: left; margin: 0; }

@@ -58,7 +58,7 @@ function rebalance(pf, meta, ui, base) {
   return `
     <div class="panel">
       <label class="inline">Nueva aportación (${esc(base)})
-        <input type="number" min="0" step="any" inputmode="decimal" data-action="contribution" value="${C || ''}" placeholder="0 = rebalanceo completo">
+        <input type="text" inputmode="decimal" autocomplete="off" data-action="contribution" value="${C || ''}" placeholder="0 = rebalanceo completo">
       </label>
       ${Math.abs(sumT - 100) > 0.5 ? `<p class="hint">Los objetivos suman ${sumT.toFixed(1).replace('.', ',')} %; se normalizan al 100 %.</p>` : ''}
       <table class="data">
